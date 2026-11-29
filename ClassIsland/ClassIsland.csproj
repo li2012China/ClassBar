@@ -85,6 +85,7 @@
         <PackageReference Include="ColorHelper" Version="1.8.1" />
         <PackageReference Include="AsyncImageLoader.Avalonia" Version="3.3.0" />
         <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" />
+        <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
 	</ItemGroup>
     <ItemGroup>
         <Folder Include="Assets\Localization\SettingsPage\Component\" />
@@ -151,6 +152,7 @@
 	<PropertyGroup Condition="'$(IsMsix)' == 'true'">
 		<DefineConstants>$(DefineConstants);IsMsix</DefineConstants>
 	</PropertyGroup>
+	<!-- 内置动画特效：Windows 使用 FancyAnima（GDI），Linux 使用 FancyAnimaForLinux（X11），运行时按平台选择。 -->
 	<ItemGroup>
 	  <Compile Remove="Assets\Localization\SettingsPage\General\Localization.SettingsPage.General.Designer.cs" />
 	  <Compile Remove="Assets\Localization\TrayMenu\Localization.TrayMenu.Designer.cs" />

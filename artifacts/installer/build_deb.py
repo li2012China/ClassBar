@@ -10,7 +10,7 @@ import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "linux_root")
-STAGE = os.path.join(ROOT, "deb_stage")
+STAGE = os.environ.get("DEB_STAGE") or os.path.join(ROOT, "deb_stage")
 OUT = os.path.join(os.path.dirname(ROOT), "ClassBar-2.1.0-amd64.deb")
 
 PKG = "classbar"
@@ -39,7 +39,7 @@ Name[zh_CN]=ClassBar
 GenericName=\u8bfe\u8868\u663e\u793a\u5de5\u5177
 Comment=\u5728\u5c4f\u5e55\u9876\u90e8\u5e38\u9a7b\u663e\u793a\u8bfe\u8868\u3001\u65f6\u95f4\u4e0e\u5012\u8ba1\u65f6
 Comment[zh_CN]=\u5728\u5c4f\u5e55\u9876\u90e8\u5e38\u9a7b\u663e\u793a\u8bfe\u8868\u3001\u65f6\u95f4\u4e0e\u5012\u8ba1\u65f6
-Exec=/opt/classbar/ClassIsland
+Exec=/opt/classbar/classbar
 Icon=classbar
 Terminal=false
 Categories=Education;Office;Utility;
@@ -88,6 +88,7 @@ def norm_tarinfo(ti, mode, is_dir=False, is_link=False):
 def file_mode(rel):
     """Windows 上解压会丢失可执行位，这里按文件名强制设定。"""
     exe = {
+        "opt/classbar/classbar",
         "opt/classbar/ClassIsland",
         "opt/classbar/ClassIsland.Launcher",
         "opt/classbar/app-2.1.0/ClassIsland.Desktop",
@@ -189,9 +190,9 @@ def tar_bytes(items):
                 tar.addfile(norm_tarinfo(ti, file_mode(rel)), io.BytesIO(data))
                 md5s.append((hashlib.md5(data).hexdigest(), rel))
 
-        # /usr/bin/classbar -> /opt/classbar/ClassIsland（终端命令入口）
+        # /usr/bin/classbar -> /opt/classbar/classbar（终端命令入口）
         link = tarfile.TarInfo("./usr/bin/classbar")
-        link.linkname = "/opt/classbar/ClassIsland"
+        link.linkname = "/opt/classbar/classbar"
         tar.addfile(norm_tarinfo(link, 0o777, is_link=True))
     return buf.getvalue(), md5s
 

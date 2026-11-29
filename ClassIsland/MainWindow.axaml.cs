@@ -532,8 +532,39 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
     private bool _presenceBusy;
     private bool? _pendingPresent;
 
+    // 提醒播放期间强制主界面入场，全部提醒播放结束后恢复到提醒前的状态。
+    private bool _notificationPresenceOverride;
+    private bool _lastNotificationsPlaying;
+    private bool _preNotificationPresence;
+    private CancellationTokenSource? _notificationRestoreDelayCts;
+
+    /// <summary>多条提醒连播时，相邻两条之间 IsNotificationsPlaying 会短暂变 false，用此延迟避免误判为“全部播完”。</summary>
+    private static readonly TimeSpan NotificationRestoreDelay = TimeSpan.FromMilliseconds(1200);
+
     /// <summary>主界面逻辑状态：true=显示（有时间/课程），false=已收起（无时间/课程）。</summary>
     private bool _isInterfacePresent = true;
+
+    // 全屏覆盖层（如全屏新闻）激活期间：主界面收起，课程状态与提醒不自动改变主界面状态。
+    public bool IsFullscreenOverlayActive { get; private set; }
+    private bool _preFullscreenOverlayPresence;
+
+    /// <summary>全屏覆盖层入场前调用：记录主界面当前状态，收起主界面并抑制自动显示/收起。</summary>
+    public async Task EnterFullscreenOverlayAsync()
+    {
+        IsFullscreenOverlayActive = true;
+        _preFullscreenOverlayPresence = _entranceAnimationPlayed && _isInterfacePresent;
+        if (_entranceAnimationPlayed && _isInterfacePresent)
+        {
+            await SetMainInterfacePresentAsync(false);
+        }
+    }
+
+    /// <summary>全屏覆盖层退出后调用：解除抑制并恢复之前的主界面状态。</summary>
+    public async Task ExitFullscreenOverlayAsync()
+    {
+        IsFullscreenOverlayActive = false;
+        await SetMainInterfacePresentAsync(_preFullscreenOverlayPresence);
+    }
 
     private static readonly TimeSpan EntranceDuration = TimeSpan.FromMilliseconds(1000);
     private static readonly TimeSpan EntranceDelay = TimeSpan.FromMilliseconds(500);
@@ -567,6 +598,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
         // 防闪现：启动时先把主界面内容移出屏幕，等动画开始后再滑入。
         ResetContentOffscreen();
         LessonsService.CurrentTimeStateChanged += LessonsServiceOnCurrentTimeStateChanged;
+        NotificationHostService.PropertyChanged += NotificationHostServiceOnPropertyChanged;
         GridRoot.PropertyChanged += GridRootVisibleChangedForEntrance;
         SizeChanged += MainWindowSizeChangedForEntrance;
         TryPlayEntranceAnimation();
@@ -632,12 +664,101 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
         Dispatcher.UIThread.InvokeAsync(async () => await ApplyPresenceAsync());
     }
 
+    private void NotificationHostServiceOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(INotificationHostService.IsNotificationsPlaying))
+        {
+            return;
+        }
+
+        var playing = NotificationHostService.IsNotificationsPlaying;
+        if (playing == _lastNotificationsPlaying)
+        {
+            return;
+        }
+        _lastNotificationsPlaying = playing;
+        _ = Dispatcher.UIThread.InvokeAsync(async () => await OnNotificationPresenceChangedAsync(playing));
+    }
+
+    /// <summary>
+    /// 提醒播放时强制主界面入场；全部提醒（含队列中待播的）结束后恢复到播放前的显示/收起状态。
+    /// 多条提醒连播时中间状态会短暂翻转，因此恢复动作延迟并复查队列，避免第一条播完就收起。
+    /// </summary>
+    private async Task OnNotificationPresenceChangedAsync(bool playing)
+    {
+        if (IsFullscreenOverlayActive)
+        {
+            // 全屏覆盖层激活期间不让提醒接管主界面状态，覆盖层退出后会恢复。
+            return;
+        }
+
+        if (!_entranceAnimationPlayed)
+        {
+            return;
+        }
+
+        if (playing)
+        {
+            // 新提醒到来：取消延迟恢复，保持主界面展开。
+            await (_notificationRestoreDelayCts?.CancelAsync() ?? Task.CompletedTask);
+            if (_notificationPresenceOverride)
+            {
+                return;
+            }
+            _notificationPresenceOverride = true;
+            _preNotificationPresence = _isInterfacePresent;
+            if (!_isInterfacePresent)
+            {
+                await SetMainInterfacePresentAsync(true);
+            }
+            return;
+        }
+
+        if (!_notificationPresenceOverride)
+        {
+            return;
+        }
+
+        // 延迟恢复：等待期间若又有提醒开始播放（或队列里还有待播提醒），则继续保持展开。
+        await (_notificationRestoreDelayCts?.CancelAsync() ?? Task.CompletedTask);
+        var cts = new CancellationTokenSource();
+        _notificationRestoreDelayCts = cts;
+        var token = cts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(NotificationRestoreDelay, token);
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (token.IsCancellationRequested ||
+                        NotificationHostService.IsNotificationsPlaying ||
+                        (IAppHost.TryGetService<NotificationHostService>()?.RequestQueue.Count ?? 0) > 0)
+                    {
+                        return;
+                    }
+                    _notificationPresenceOverride = false;
+                    await SetMainInterfacePresentAsync(_preNotificationPresence);
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // 被新提醒取消，正常路径
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "恢复提醒前主界面状态失败");
+            }
+        }, token);
+    }
+
     /// <summary>按当前时间状态应用主界面显示/收起（上课开始与无时间/课程时反向播放入场动画收起）。</summary>
     private async Task ApplyPresenceAsync()
     {
         // 首次入场动画完成前不做自动收起/显示，避免和启动流程冲突。
         // 快进预览期间不抑制：让上课收起/课间入场动画随状态切换正常播放，便于检查。
-        if (!_entranceAnimationPlayed)
+        // 提醒播放期间由提醒状态接管，避免课程状态变化打断强制入场。
+        if (!_entranceAnimationPlayed || _notificationPresenceOverride || IsFullscreenOverlayActive)
         {
             return;
         }

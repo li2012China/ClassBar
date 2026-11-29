@@ -1,0 +1,88 @@
+<Window x:Class="ClassIsland.Integrations.EntertainingIsland.Views.FullscreenNewsWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:intro="using:ClassIsland.Integrations.EntertainingIsland.Views"
+        mc:Ignorable="d"
+        d:DesignWidth="1280" d:DesignHeight="720"
+        Title="全屏新闻"
+        SystemDecorations="None"
+        ShowInTaskbar="False"
+        CanResize="False"
+        Topmost="True"
+        WindowState="FullScreen"
+        SizeToContent="Manual"
+        TransparencyLevelHint="None"
+        Background="Transparent">
+
+    <!-- SlideRoot 承担整窗从左入/向右出动画；背景色与主界面幕布同色（代码中设置） -->
+    <Panel PointerPressed="Root_OnPointerPressed" Background="Transparent">
+        <Border x:Name="SlideRoot">
+            <Border.RenderTransform>
+                <TranslateTransform X="0" Y="0" />
+            </Border.RenderTransform>
+            <Panel>
+            <!-- TextRoot 承担文字层在整窗入场后的入场 / 出场前的出场动画 -->
+            <Grid x:Name="TextRoot"
+                  RowDefinitions="Auto,*,Auto"
+                  Margin="90,64">
+                <Grid.RenderTransform>
+                    <TranslateTransform X="0" Y="0" />
+                </Grid.RenderTransform>
+
+                <!-- 顶部：来源与进度 -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="SourceText"
+                               FontSize="22"
+                               FontWeight="SemiBold"
+                               Opacity="0.65"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="IndexText"
+                               Grid.Column="1"
+                               FontSize="22"
+                               Opacity="0.65"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- 中部：当前新闻（粗体标题 + 正文），切换动画作用于 ContentRoot -->
+                <StackPanel x:Name="ContentRoot"
+                            Grid.Row="1"
+                            VerticalAlignment="Center">
+                    <StackPanel.RenderTransform>
+                        <TranslateTransform X="0" Y="0" />
+                    </StackPanel.RenderTransform>
+                    <TextBlock x:Name="HeadlineText"
+                               FontSize="54"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap"
+                               MaxLines="3" />
+                    <TextBlock x:Name="BodyText"
+                               Margin="0,28,0,0"
+                               FontSize="26"
+                               LineHeight="42"
+                               Opacity="0.82"
+                               TextWrapping="Wrap"
+                               MaxLines="12" />
+                </StackPanel>
+
+                <!-- 底部：操作提示 -->
+                <TextBlock x:Name="HintText"
+                           Grid.Row="2"
+                           FontSize="16"
+                           Opacity="0.4"
+                           Text="双击任意位置提前退出（Esc 也可退出）" />
+            </Grid>
+
+            <!-- 片头故障风文字动画：覆盖层，播放时压在新闻内容之上 -->
+            <Border x:Name="IntroLayer"
+                    IsVisible="False"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Background="Transparent">
+                <intro:GlitchIntroControl x:Name="IntroControl" />
+            </Border>
+            </Panel>
+        </Border>
+    </Panel>
+</Window>

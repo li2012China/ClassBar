@@ -134,6 +134,7 @@ public partial class App
         // 设置页面分组
         services.AddSettingsPageGroup("classisland.general", "\uef27", "通用");
         services.AddSettingsPageGroup("classisland.mainwindow", "\uec85", "主界面");
+        services.AddSettingsPageGroup("classbar.integrations", "\ue9b0", "内置功能");
         // 设置页面
         services.AddSettingsPage<GeneralSettingsPage>();
         services.AddSettingsPage<ClockSettingsPage>();
@@ -159,6 +160,22 @@ public partial class App
         services.AddSettingsPage<ManagementCredentialsSettingsPage>();
         services.AddSettingsPage<ManagementPolicySettingsPage>();
         services.AddSettingsPage<ErrorSettingsPage>();
+        // 内置功能（原生集成，不经过插件系统）
+        ClassGuard.Plugin.RegisterServices(services);
+        EarthquakeWarning.Plugin.RegisterServices(services);
+        DutyListPlugin.Plugin.RegisterServices(services);
+        // 娱乐提醒行动（源自 EntertainingIsland）：RSS 新闻、体育赛事
+        ClassIsland.Integrations.EntertainingIsland.Plugin.RegisterServices(services);
+        // 高性能提醒特效：Windows 使用 FancyAnima 的 GDI 原生实现，
+        // Linux 使用 FancyAnimaForLinux 的纯 X11 原生实现（无 X11 时自动降级）。
+        if (System.OperatingSystem.IsWindows())
+        {
+            FancyAnima.Plugin.RegisterServices(services);
+        }
+        else if (System.OperatingSystem.IsLinux())
+        {
+            FancyAnimaForLinux.Plugin.RegisterServices(services);
+        }
         // 主界面组件
         services.AddComponent<TextComponent, TextComponentSettingsControl>();
         services.AddComponent<SeparatorComponent>();

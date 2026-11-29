@@ -208,10 +208,16 @@ public partial class App : AppBase, IAppHost
             Directory.CreateDirectory(CommonDirectories.AppRootFolderPath);
         }
 
-        if (File.Exists(Path.Combine(CommonDirectories.AppPackageRoot, "ClassIsland" + PlatformExecutableExtension)))
+        var entrance = Path.Combine(CommonDirectories.AppPackageRoot, "classbar" + PlatformExecutableExtension);
+        var legacyEntrance = Path.Combine(CommonDirectories.AppPackageRoot, "ClassIsland" + PlatformExecutableExtension);
+        if (File.Exists(entrance))
         {
-            ExecutingEntrance =
-                Path.Combine(CommonDirectories.AppPackageRoot, "ClassIsland" + PlatformExecutableExtension);
+            ExecutingEntrance = entrance;
+        }
+        else if (File.Exists(legacyEntrance))
+        {
+            // 兼容旧版分发包根目录入口
+            ExecutingEntrance = legacyEntrance;
         }
         else
         {

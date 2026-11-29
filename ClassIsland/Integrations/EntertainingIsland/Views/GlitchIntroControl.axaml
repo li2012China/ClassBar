@@ -1,0 +1,92 @@
+<UserControl x:Class="ClassIsland.Integrations.EntertainingIsland.Views.GlitchIntroControl"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignWidth="1280" d:DesignHeight="720">
+    <Grid x:Name="RootGrid">
+        <!-- 前奏：科技背景 + HUD 细线 + 地图/光带 + 超大字组装 -->
+        <Border x:Name="AssembleLayer"
+                IsVisible="False" Opacity="0"
+                ClipToBounds="True">
+            <Viewbox Stretch="UniformToFill">
+                <Grid Width="1280" Height="720">
+                    <Grid.Background>
+                        <RadialGradientBrush Center="50%,45%" RadiusX="0.95" RadiusY="0.95">
+                            <GradientStop Offset="0" Color="#FF1646D2" />
+                            <GradientStop Offset="0.55" Color="#FF0A1A55" />
+                            <GradientStop Offset="1" Color="#FF02040F" />
+                        </RadialGradientBrush>
+                    </Grid.Background>
+
+                    <!-- 简化的世界地图轮廓（参考帧里的蓝色大陆剪影） -->
+                    <Path x:Name="MapPaths" Opacity="0" Stretch="Uniform"
+                          Fill="#332C6BE0" Stroke="#553D8BFF" StrokeThickness="2"
+                          Data="M 70 110 L 150 70 L 235 85 L 260 130 L 225 165 L 245 205 L 205 255 L 165 225 L 140 180 L 90 165 Z
+                                M 215 275 L 285 265 L 315 315 L 295 375 L 260 445 L 235 400 L 220 330 Z
+                                M 470 105 L 520 85 L 570 95 L 590 130 L 550 155 L 505 150 Z
+                                M 495 180 L 590 170 L 620 230 L 590 300 L 545 365 L 510 320 L 490 250 Z
+                                M 610 80 L 720 60 L 830 85 L 885 140 L 835 200 L 730 215 L 650 180 L 615 135 Z
+                                M 820 320 L 895 305 L 930 355 L 885 390 L 835 375 Z" />
+
+                    <!-- 扫描线（代码生成行） -->
+                    <Grid x:Name="ScanlineGrid" Opacity="0" />
+
+                    <!-- 青色斜向光带 -->
+                    <Panel x:Name="TechArt" Opacity="0">
+                        <Line StartPoint="200,760" EndPoint="640,-40" Stroke="#66A6F2FF" StrokeThickness="10" />
+                        <Line StartPoint="220,760" EndPoint="660,-40" Stroke="#AAEAFFFF" StrokeThickness="2" />
+                        <Line StartPoint="860,760" EndPoint="1120,-40" Stroke="#44A6F2FF" StrokeThickness="6" />
+                        <Line StartPoint="880,760" EndPoint="1140,-40" Stroke="#66FFFFFF" StrokeThickness="1.5" />
+                    </Panel>
+
+                    <!-- 红色虚线 / 实线 + 洋红转角，模拟参考帧 HUD -->
+                    <Panel x:Name="HudArt" Opacity="0">
+                        <Line StartPoint="40,150" EndPoint="560,150" Stroke="#FFFF4B4B" StrokeThickness="1.5" StrokeDashArray="5,7" />
+                        <Line StartPoint="30,250" EndPoint="240,250" Stroke="#FFFF4B4B" StrokeThickness="1.5" />
+                        <Line StartPoint="760,60" EndPoint="1120,60" Stroke="#88FFFFFF" StrokeThickness="1" />
+                        <Line StartPoint="980,118" EndPoint="1180,118" Stroke="#FFFF4B4B" StrokeThickness="1" StrokeDashArray="5,7" />
+                        <Line StartPoint="120,500" EndPoint="420,500" Stroke="#88FFFFFF" StrokeThickness="1" StrokeDashArray="2,5" />
+                        <Path Data="M 130 90 L 130 130 L 180 130" Stroke="#FFFF3B8E" StrokeThickness="1.5" />
+                        <Path Data="M 1100 380 L 1100 420 L 1050 420" Stroke="#FFFF3B8E" StrokeThickness="1.5" />
+                        <Path Data="M 620 610 L 620 570 L 670 570" Stroke="#FFFF3B8E" StrokeThickness="1.5" />
+                    </Panel>
+
+                    <!-- 开场边缘白色块，随后迅速淡出 -->
+                    <Grid x:Name="EdgeBars">
+                        <Rectangle Width="76" Height="186" Fill="White"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,92,0" />
+                        <Rectangle Width="22" Height="96" Fill="White"
+                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        <Rectangle Width="22" Height="96" Fill="White"
+                                   HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,92" />
+                    </Grid>
+                </Grid>
+            </Viewbox>
+        </Border>
+
+        <!-- 标题落位后垫在文字下方的半透明黑条 -->
+        <Border x:Name="AssembleTitleBar"
+                IsVisible="False" Opacity="0" Height="160"
+                Background="#D9000000"
+                HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+
+        <!-- 超大字：从屏幕左右外飞入，最后淡出交给正式文字层 -->
+        <Grid x:Name="GiantWordsRoot" IsVisible="False" Opacity="0">
+            <TextBlock x:Name="GiantWord1" Text="WEEKEND"
+                       FontSize="420" FontFamily="Arial" FontWeight="Black" Foreground="White"
+                       TextWrapping="NoWrap" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <TextBlock x:Name="GiantWord2" Text="UPDATE"
+                       FontSize="420" FontFamily="Arial" FontWeight="Black" Foreground="White"
+                       TextWrapping="NoWrap" HorizontalAlignment="Left" VerticalAlignment="Top" />
+        </Grid>
+
+        <!-- 正式文字层：两个词的字母块由代码动态生成，整体居中 -->
+        <StackPanel x:Name="WordsHost"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="0" />
+    </Grid>
+</UserControl>

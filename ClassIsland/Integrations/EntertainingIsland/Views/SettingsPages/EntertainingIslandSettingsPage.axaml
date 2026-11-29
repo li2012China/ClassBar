@@ -1,0 +1,280 @@
+<ci:SettingsPageBase
+    x:Class="ClassIsland.Integrations.EntertainingIsland.Views.SettingsPages.EntertainingIslandSettingsPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ci="http://classisland.tech/schemas/xaml/core"
+    xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
+    xmlns:converters="using:ClassIsland.Integrations.EntertainingIsland.Converters"
+    mc:Ignorable="d"
+    d:DesignHeight="1000" d:DesignWidth="700">
+    <ci:SettingsPageBase.Resources>
+        <converters:ColorStringConverter x:Key="IntroColorConverter" />
+    </ci:SettingsPageBase.Resources>
+    <ScrollViewer>
+        <StackPanel Classes="settings-container animated-intro">
+
+            <TextBlock Opacity="0.72"
+                       TextWrapping="Wrap"
+                       Text="RSS 新闻与体育赛事已改为提醒：在【行动】（自动化或课程时间点行动）中添加“显示RSS新闻提醒”“显示体育赛事提醒”，即可在指定时间通过提醒显示内容。" />
+            <Separator Margin="0 4" />
+
+            <!-- RSS 新闻 -->
+            <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="RSS 新闻" Margin="0 8 0 4" />
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xEEAD;}"
+                                 Header="订阅源"
+                                 Description="输入 RSS/Atom 订阅地址，或从预设中选择。"
+                                 IsExpanded="True">
+                <StackPanel Spacing="8" Margin="0,8,0,0">
+                    <TextBox Text="{Binding Rss.RssFeedUrl, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="https://example.com/rss" />
+
+                    <TextBlock Text="预设源" FontSize="12" Opacity="0.7" />
+                    <ItemsControl ItemsSource="{Binding PresetSources}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Name}"
+                                        Click="OnPresetClick"
+                                        Tag="{Binding Url}"
+                                        Theme="{StaticResource TransparentButton}"
+                                        FontSize="12"
+                                        Padding="8,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="显示条数"
+                                 Description="提醒中显示的新闻标题条数（1-10）。">
+                <fa:SettingsExpander.Footer>
+                    <NumericUpDown Value="{Binding Rss.RssDisplayCount}"
+                                   Minimum="1" Maximum="10"
+                                   Increment="1" Width="120" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="最大标题长度"
+                                 Description="超出长度的标题将被截断（10-200）。">
+                <fa:SettingsExpander.Footer>
+                    <NumericUpDown Value="{Binding Rss.RssMaxTitleLength}"
+                                   Minimum="10" Maximum="200"
+                                   Increment="10" Width="120" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="全屏新闻间隔"
+                                 Description="全屏新闻中每条新闻停留的秒数（2-120）。">
+                <fa:SettingsExpander.Footer>
+                    <NumericUpDown Value="{Binding Rss.FullscreenIntervalSeconds}"
+                                   Minimum="2" Maximum="120"
+                                   Increment="1" Width="120" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="全屏新闻条数"
+                                 Description="全屏新闻一次最多播放的新闻条数（1-50）。">
+                <fa:SettingsExpander.Footer>
+                    <NumericUpDown Value="{Binding Rss.FullscreenMaxCount}"
+                                   Minimum="1" Maximum="50"
+                                   Increment="1" Width="120" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <!-- 全屏新闻片头动画 -->
+            <fa:SettingsExpander Header="片头文字动画"
+                                 Description="全屏新闻入场后播放：先播放超大字飞入并收拢成一行的大字前奏，再播放字母不断变换字体/粗细/大小写/斜体最后归于统一的动画。两个词分别可配置。"
+                                 IsExpanded="False">
+                <fa:SettingsExpanderItem Content="启用片头动画">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ToggleSwitch IsChecked="{Binding Rss.Intro.IsEnabled}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="启用大字组装前奏"
+                                         Description="科技背景与 HUD 线条淡入，两个超大词从屏幕左右飞入，最后收拢成一行并垫上黑条。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <ToggleSwitch IsChecked="{Binding Rss.Intro.IsAssembleEnabled}" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="前奏时长（秒）"
+                                         Description="1-8 秒，控制大字飞入与收拢的节奏。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <NumericUpDown Value="{Binding Rss.Intro.AssembleDurationSeconds}"
+                                       Minimum="1" Maximum="8" Increment="0.2" Width="130" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="动画时长（秒）"
+                                         Description="1-20 秒，越长时间变换过程越充分。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <NumericUpDown Value="{Binding Rss.Intro.DurationSeconds}"
+                                       Minimum="1" Maximum="20" Increment="0.5" Width="130" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="变换间隔（毫秒）"
+                                         Description="越小抖动越快，20-500 毫秒。">
+                    <fa:SettingsExpanderItem.Footer>
+                        <NumericUpDown Value="{Binding Rss.Intro.JitterMilliseconds}"
+                                       Minimum="20" Maximum="500" Increment="10" Width="130" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="第一个词"
+                                         Description="文本、字体、字重、颜色、字号（收敛后的最终样式）。">
+                    <StackPanel Spacing="8" Margin="0,8,0,8" MinWidth="360">
+                        <TextBox Text="{Binding Rss.Intro.Word1.Text, UpdateSourceTrigger=PropertyChanged}"
+                                 Watermark="WEEKEND" />
+                        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,4,4"
+                                     Text="{Binding Rss.Intro.Word1.FontFamily, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="字体族（如 Arial）" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Margin="4,0,4,4"
+                                     Text="{Binding Rss.Intro.Word1.FontWeight, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="字重（如 Black）" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="2" Margin="4,0,0,4" Width="110"
+                                           Value="{Binding Rss.Intro.Word1.FontSize}"
+                                           Minimum="24" Maximum="300" Increment="10" />
+                            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal"
+                                        Spacing="10" Margin="0,6,0,0">
+                                <TextBlock Text="前景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
+                                <ColorPicker Width="220" IsAlphaEnabled="True"
+                                             Color="{Binding Rss.Intro.Word1.Foreground, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal"
+                                        Spacing="10" Margin="0,2,0,0">
+                                <TextBlock Text="背景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
+                                <ColorPicker Width="220" IsAlphaEnabled="True"
+                                             Color="{Binding Rss.Intro.Word1.Background, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </fa:SettingsExpanderItem>
+
+                <fa:SettingsExpanderItem Content="第二个词"
+                                         Description="文本、字体、字重、颜色、字号（收敛后的最终样式）。">
+                    <StackPanel Spacing="8" Margin="0,8,0,8" MinWidth="360">
+                        <TextBox Text="{Binding Rss.Intro.Word2.Text, UpdateSourceTrigger=PropertyChanged}"
+                                 Watermark="UPDATE" />
+                        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,4,4"
+                                     Text="{Binding Rss.Intro.Word2.FontFamily, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="字体族（如 Arial）" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Margin="4,0,4,4"
+                                     Text="{Binding Rss.Intro.Word2.FontWeight, UpdateSourceTrigger=PropertyChanged}"
+                                     Watermark="字重（如 Black）" />
+                            <NumericUpDown Grid.Row="0" Grid.Column="2" Margin="4,0,0,4" Width="110"
+                                           Value="{Binding Rss.Intro.Word2.FontSize}"
+                                           Minimum="24" Maximum="300" Increment="10" />
+                            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal"
+                                        Spacing="10" Margin="0,6,0,0">
+                                <TextBlock Text="前景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
+                                <ColorPicker Width="220" IsAlphaEnabled="True"
+                                             Color="{Binding Rss.Intro.Word2.Foreground, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal"
+                                        Spacing="10" Margin="0,2,0,0">
+                                <TextBlock Text="背景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
+                                <ColorPicker Width="220" IsAlphaEnabled="True"
+                                             Color="{Binding Rss.Intro.Word2.Background, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE1E9;}"
+                                 Header="测试"
+                                 Description="立即拉取新闻并显示一次提醒，或播放全屏新闻（主界面退场→从左侧入场，双击提前退出）。">
+                <fa:SettingsExpanderItem Content="预览新闻提醒">
+                    <fa:SettingsExpanderItem.Footer>
+                        <Button Click="TestRssButton_OnClick" Content="开始" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="预览全屏新闻">
+                    <fa:SettingsExpanderItem.Footer>
+                        <Button Click="TestFullscreenNewsButton_OnClick" Content="开始" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+                <fa:SettingsExpanderItem Content="预览片头动画">
+                    <fa:SettingsExpanderItem.Footer>
+                        <Button Click="TestIntroButton_OnClick" Content="开始" />
+                    </fa:SettingsExpanderItem.Footer>
+                </fa:SettingsExpanderItem>
+            </fa:SettingsExpander>
+
+            <Separator Margin="0 8" />
+
+            <!-- 体育赛事 -->
+            <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="体育赛事" Margin="0 8 0 4" />
+
+            <fa:InfoBar IsOpen="True"
+                        IsClosable="False"
+                        Severity="Warning"
+                        Title="注意"
+                        Message="赛事数据来自 TheSportsDB 免费 API（Key=3），每日请求次数有限（约 100 次）且可能不是实时数据。若需稳定数据源，可在下方填入自定义 API 地址，或使用手动数据。" />
+
+            <fa:SettingsExpander Header="联赛"
+                                 Description="选择一个联赛，自动从 TheSportsDB 获取数据；选择“全部”时会请求所有预设联赛。">
+                <fa:SettingsExpander.Footer>
+                    <ComboBox x:Name="LeagueCombo"
+                              Width="180"
+                              SelectionChanged="LeagueCombo_OnSelectionChanged" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="自定义 URL"
+                                 Description="留空则使用上方的联赛选择。填入 URL 则覆盖联赛选择。">
+                <fa:SettingsExpander.Footer>
+                    <TextBox Text="{Binding Sports.DataSourceUrl, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="https://example.com/api/matches"
+                             Width="280" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="自动刷新"
+                                 Description="每隔多少分钟重新拉取一次（0=不刷新）。">
+                <fa:SettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Slider Value="{Binding Sports.AutoRefreshMinutes}"
+                                Minimum="0" Maximum="60"
+                                Width="120" />
+                        <TextBlock Text="{Binding Sports.AutoRefreshMinutes, StringFormat='{}{0} 分'}"
+                                   Width="40" />
+                    </StackPanel>
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="手动数据"
+                                 Description="网络不可用时使用的后备数据，每行一条：主队 比分:比分 客队 [联赛] [时间] [状态]。"
+                                 IsExpanded="False">
+                <TextBox Text="{Binding Sports.MatchDataText, UpdateSourceTrigger=PropertyChanged}"
+                         Watermark="湖人 108:102 勇士 NBA 10:30 进行中"
+                         AcceptsReturn="True"
+                         MinHeight="80"
+                         TextWrapping="Wrap" />
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander Header="详细模式"
+                                 Description="开启后提醒显示完整赛事信息，关闭则只显示比分。">
+                <fa:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding Sports.DetailedMode}" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+            <fa:SettingsExpander IconSource="{ci:FluentIconSource &#xE1E9;}"
+                                 Header="测试"
+                                 Description="立即读取赛事数据并显示一次提醒。">
+                <fa:SettingsExpander.Footer>
+                    <Button Click="TestSportsButton_OnClick" Content="预览赛事提醒" />
+                </fa:SettingsExpander.Footer>
+            </fa:SettingsExpander>
+
+        </StackPanel>
+    </ScrollViewer>
+</ci:SettingsPageBase>

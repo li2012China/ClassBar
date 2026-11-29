@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""用最新发布目录重建 Windows zip 与 Linux tar.gz（Launcher 根文件沿用现有包）。
+"""用最新发布目录重建 Windows zip 与 Linux tar.gz。
+
+根目录的 classbar.exe / classbar 必须是 Launcher 的 apphost（官方构建会重命名），
+不能直接用 app-2.1.0/ClassIsland.Desktop.exe，否则因根目录缺少对应 DLL 而启动无反应。
 
 用法: python build_packages.py [--win-pub path] [--linux-pub path]
+      [--win-launcher path] [--linux-launcher path]
 """
 
+import argparse
 import copy
 import io
 import os
@@ -15,6 +20,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.dirname(ROOT)
 WIN_PUB = os.path.join(ART, "windows", "pub7")
 LINUX_PUB = os.path.join(ART, "linux", "pub7")
+WIN_LAUNCHER = os.path.join(ART, "windows", "Launcher")
+LINUX_LAUNCHER = os.path.join(ART, "linux", "Launcher")
 WIN_ZIP = os.path.join(ART, "ClassBar-Windows-x64.zip")
 LINUX_TAR = os.path.join(ART, "ClassBar-Linux-x64.tar.gz")
 APP_DIR = "app-2.1.0"
@@ -49,11 +56,16 @@ def rebuild_zip():
     tmp = WIN_ZIP + ".tmp"
     with zipfile.ZipFile(WIN_ZIP) as zin:
         keep = [(i, zin.read(i.filename)) for i in zin.infolist()
-                if not i.filename.startswith(APP_DIR + "/")]
+                if not i.filename.startswith(APP_DIR + "/")
+                and i.filename not in ("classbar.exe", "ClassIsland.exe")]
 
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
         for info, data in keep:
             zout.writestr(copy.copy(info), data)
+
+        # 根目录入口必须是 Launcher 的 apphost，而不是 app 的 apphost
+        with open(os.path.join(WIN_LAUNCHER, "ClassIsland.Launcher.exe"), "rb") as fh:
+            zout.writestr("classbar.exe", fh.read())
 
         # 目录条目
         dirs = {APP_DIR}
@@ -85,12 +97,23 @@ def rebuild_tar():
     with tarfile.open(LINUX_TAR, "r:gz") as tin, tarfile.open(tmp, "w:gz", compresslevel=6) as tout:
         for m in tin.getmembers():
             arc = m.name[2:] if m.name.startswith("./") else m.name
-            if arc.startswith(APP_DIR + "/") or arc == APP_DIR:
+            if arc.startswith(APP_DIR + "/") or arc == APP_DIR or arc in ("classbar", "ClassIsland"):
                 continue
             if m.isfile():
                 tout.addfile(copy.copy(m), tin.extractfile(m))
             else:
                 tout.addfile(copy.copy(m))
+
+        # 根目录入口必须是 Launcher 的 apphost
+        with open(os.path.join(LINUX_LAUNCHER, "ClassIsland.Launcher"), "rb") as fh:
+            launcher_data = fh.read()
+        ti = tarfile.TarInfo("./classbar")
+        ti.size = len(launcher_data)
+        ti.mode = 0o755
+        ti.uid = ti.gid = 0
+        ti.uname = ti.gname = "root"
+        ti.mtime = 1774100000
+        tout.addfile(ti, io.BytesIO(launcher_data))
 
         def add_dir(name):
             ti = tarfile.TarInfo("./" + name)
@@ -136,9 +159,19 @@ def rebuild_tar():
         print("LINUX tar:", len(ms), "entries,", round(os.path.getsize(LINUX_TAR) / 1048576, 1), "MB")
         print("  runtimes:", [(m.name, oct(m.mode)) for m in ms if "/runtimes/" in m.name])
         print("  exe:", [(m.name, oct(m.mode)) for m in ms
-                         if m.name in ("./ClassIsland", "./ClassIsland.Launcher", "./app-2.1.0/ClassIsland.Desktop")])
+                         if m.name in ("./classbar", "./ClassIsland.Launcher", "./app-2.1.0/ClassIsland.Desktop")])
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--win-pub", default=WIN_PUB)
+    parser.add_argument("--linux-pub", default=LINUX_PUB)
+    parser.add_argument("--win-launcher", default=WIN_LAUNCHER)
+    parser.add_argument("--linux-launcher", default=LINUX_LAUNCHER)
+    args = parser.parse_args()
+    WIN_PUB = args.win_pub
+    LINUX_PUB = args.linux_pub
+    WIN_LAUNCHER = args.win_launcher
+    LINUX_LAUNCHER = args.linux_launcher
     rebuild_zip()
     rebuild_tar()

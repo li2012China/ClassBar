@@ -48,14 +48,14 @@
         <Shortcut Id="StartMenuShortcut"
                   Name="ClassBar"
                   Description="ClassBar 课表显示工具"
-                  Target="[INSTALLFOLDER]ClassIsland.exe"
+                  Target="[INSTALLFOLDER]classbar.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="AppIcon"
                   Directory="ProgramMenuFolder"/>
         <Shortcut Id="DesktopShortcut"
                   Name="ClassBar"
                   Description="ClassBar 课表显示工具"
-                  Target="[INSTALLFOLDER]ClassIsland.exe"
+                  Target="[INSTALLFOLDER]classbar.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="AppIcon"
                   Directory="DesktopFolder"/>
