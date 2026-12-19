@@ -532,10 +532,9 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
     private bool _presenceBusy;
     private bool? _pendingPresent;
 
-    // 提醒播放期间强制主界面入场，全部提醒播放结束后恢复到提醒前的状态。
+    // 提醒播放期间强制主界面入场，全部提醒播放结束后按当前课程状态恢复显示/收起。
     private bool _notificationPresenceOverride;
     private bool _lastNotificationsPlaying;
-    private bool _preNotificationPresence;
     private CancellationTokenSource? _notificationRestoreDelayCts;
 
     /// <summary>多条提醒连播时，相邻两条之间 IsNotificationsPlaying 会短暂变 false，用此延迟避免误判为“全部播完”。</summary>
@@ -681,7 +680,9 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
     }
 
     /// <summary>
-    /// 提醒播放时强制主界面入场；全部提醒（含队列中待播的）结束后恢复到播放前的显示/收起状态。
+    /// 提醒播放时强制主界面入场；全部提醒（含队列中待播的）结束后，按“当前”课程状态重新判定显示/收起。
+    /// 这里刻意不回退到提醒开始时的快照：提醒期间课程状态可能已经变化（例如上课末的提醒播完时
+    /// 已经进入课间），用旧快照会把本该展开的课间主界面错误收起。
     /// 多条提醒连播时中间状态会短暂翻转，因此恢复动作延迟并复查队列，避免第一条播完就收起。
     /// </summary>
     private async Task OnNotificationPresenceChangedAsync(bool playing)
@@ -706,7 +707,6 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
                 return;
             }
             _notificationPresenceOverride = true;
-            _preNotificationPresence = _isInterfacePresent;
             if (!_isInterfacePresent)
             {
                 await SetMainInterfacePresentAsync(true);
@@ -737,8 +737,10 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
                     {
                         return;
                     }
+                    // 先解除屏蔽，再按当前课程状态判定：课间/预备上课展开，上课（且隐藏）收起。
+                    // 不能用提醒开始时的 _isInterfacePresent 快照——那样会忽略提醒期间的状态切换。
                     _notificationPresenceOverride = false;
-                    await SetMainInterfacePresentAsync(_preNotificationPresence);
+                    await ApplyPresenceAsync();
                 });
             }
             catch (OperationCanceledException)
@@ -747,7 +749,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
             }
             catch (Exception ex)
             {
-                Logger.LogError(ex, "恢复提醒前主界面状态失败");
+                Logger.LogError(ex, "恢复提醒后主界面状态失败");
             }
         }, token);
     }
