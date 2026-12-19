@@ -1,7 +1,7 @@
 name: Build
 
 on:
-  push:
+  # 上游发布流程依赖 ClassIsland 组织密钥；ClassBar 的自动构建见 build_classbar.yml。
   workflow_dispatch:
     inputs:
       release_tag:

@@ -1,0 +1,151 @@
+name: Build ClassBar Packages
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: classbar-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build packages (Windows runner)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow (for deb icons)
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Install WiX 5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Write secrets placeholder
+        shell: pwsh
+        run: |
+          $content = @(
+            'namespace ClassIsland.Services.SpeechService;'
+            ''
+            'public static partial class GptSovitsSecrets'
+            '{'
+            '#if PublishBuilding'
+            '    public const string PrivateKey = "";'
+            '    public const string PrivateKeyPassPhrase = "";'
+            '    public const bool IsSecretsFilled = false;'
+            '#endif'
+            '}'
+          ) -join "`n"
+          Set-Content -Path ClassIsland/secrets.g.cs -Value $content -Encoding utf8
+
+      - name: Publish Windows app
+        shell: pwsh
+        run: |
+          dotnet publish ClassIsland.Desktop/ClassIsland.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishBuilding=true -p:PublishPlatform=windows -p:ClassIsland_PlatformTarget=x64 -m:1 -o artifacts/windows/pub-ci --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish Linux app
+        shell: pwsh
+        run: |
+          dotnet publish ClassIsland.Desktop/ClassIsland.Desktop.csproj -c Release -r linux-x64 --self-contained true -p:PublishBuilding=true -p:PublishPlatform=linux -p:ClassIsland_PlatformTarget=x64 -m:1 -o artifacts/linux/pub-ci --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish Windows Launcher
+        shell: pwsh
+        run: |
+          dotnet publish ClassIsland.Launcher/ClassIsland.Launcher.csproj -c Release -r win-x64 --self-contained true -p:PublishBuilding=true -p:PublishPlatform=windows -p:ClassIsland_PlatformTarget=x64 -m:1 -o artifacts/windows/Launcher-ci --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish Linux Launcher
+        shell: pwsh
+        run: |
+          dotnet publish ClassIsland.Launcher/ClassIsland.Launcher.csproj -c Release -r linux-x64 --self-contained true -p:PublishBuilding=true -p:PublishPlatform=linux -p:ClassIsland_PlatformTarget=x64 -m:1 -o artifacts/linux/Launcher-ci --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Remove secrets placeholder
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Path ClassIsland/secrets.g.cs -Force -ErrorAction SilentlyContinue
+
+      - name: Prepare installer source dirs
+        run: python artifacts/installer/prepare_sources.py --win-pub artifacts/windows/pub-ci --linux-pub artifacts/linux/pub-ci --win-launcher artifacts/windows/Launcher-ci --linux-launcher artifacts/linux/Launcher-ci
+
+      - name: Build Windows zip and Linux tar.gz
+        run: python artifacts/installer/build_packages.py --win-pub artifacts/windows/pub-ci --linux-pub artifacts/linux/pub-ci --win-launcher artifacts/windows/Launcher-ci --linux-launcher artifacts/linux/Launcher-ci
+
+      - name: Build MSI
+        working-directory: artifacts/installer
+        shell: pwsh
+        run: |
+          wix build ClassBar.wxs -o ClassBar-2.1.0-x64.msi -arch x64 -nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item -Path ClassBar-2.1.0-x64.msi -Destination ../ClassBar-2.1.0-x64.msi -Force
+
+      - name: Build deb
+        working-directory: artifacts/installer
+        shell: pwsh
+        env:
+          DEB_STAGE: deb_stage_ci
+        run: python build_deb.py
+
+      - name: Verify packages
+        run: python artifacts/installer/verify_packages.py
+
+      - name: Collect release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+          Copy-Item artifacts/ClassBar-2.1.0-x64.msi release-artifacts/
+          Copy-Item artifacts/ClassBar-Windows-x64.zip release-artifacts/
+          Copy-Item artifacts/ClassBar-2.1.0-amd64.deb release-artifacts/
+          Copy-Item artifacts/ClassBar-Linux-x64.tar.gz release-artifacts/
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: classbar-packages
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: classbar-packages
+          path: packages
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ClassBar ${{ github.ref_name }}
+          files: packages/*
+          generate_release_notes: true

@@ -371,3 +371,6 @@ cipx/
 
 **/.idea/avalonia.xml
 **/.idea/copilot.*
+
+# ClassBar local build placeholder
+ClassIsland/secrets.g.cs

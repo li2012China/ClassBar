@@ -29,6 +29,23 @@ APP_CURRENT = b"app-2.1.0"
 EXCLUDE = {"Config", "Profiles", "Logs", "Cache", "Backups", "Temp"}
 
 
+def root_files(root):
+    """取安装源目录的根文件（Launcher 发布输出 + classbar 入口），供干净 CI 重建压缩包。"""
+    out = []
+    if not os.path.isdir(root):
+        return out
+    for f in sorted(os.listdir(root)):
+        full = os.path.join(root, f)
+        if os.path.isfile(full):
+            out.append((f, full))
+    return out
+
+
+def root_members(root, skip=()):
+    """ZipInfo / TarInfo 的通用文件列表，跳过由 rebuild_* 单独写入的入口。"""
+    return [(rel, full) for rel, full in root_files(root) if rel not in skip]
+
+
 def app_files(pub):
     out = []
     for base, dirs, files in os.walk(pub):
@@ -54,14 +71,20 @@ def rebuild_zip():
     assert os.path.getsize(os.path.join(WIN_PUB, "ClassIsland.dll")) > 1_000_000
 
     tmp = WIN_ZIP + ".tmp"
-    with zipfile.ZipFile(WIN_ZIP) as zin:
-        keep = [(i, zin.read(i.filename)) for i in zin.infolist()
-                if not i.filename.startswith(APP_DIR + "/")
-                and i.filename not in ("classbar.exe", "ClassIsland.exe")]
+    # 根文件直接从 Launcher 发布目录重建，CI 干净 checkout 无需旧压缩包。
+    keep = []
+    for rel, full in root_members(WIN_LAUNCHER, skip=("classbar.exe", "ClassIsland.exe", "PackageType")):
+        with open(full, "rb") as fh:
+            data = fh.read()
+        info = zipfile.ZipInfo(rel)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.date_time = (2026, 3, 21, 0, 0, 0)
+        info.external_attr = 0o100755 << 16 if rel in ("ClassIsland.Launcher.exe", "createdump.exe") else 0o100644 << 16
+        keep.append((info, data))
 
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
         for info, data in keep:
-            zout.writestr(copy.copy(info), data)
+            zout.writestr(info, data)
 
         # 根目录入口必须是 Launcher 的 apphost，而不是 app 的 apphost
         with open(os.path.join(WIN_LAUNCHER, "ClassIsland.Launcher.exe"), "rb") as fh:
@@ -94,15 +117,19 @@ def rebuild_tar():
     assert os.path.getsize(os.path.join(LINUX_PUB, "ClassIsland.dll")) > 1_000_000
 
     tmp = LINUX_TAR + ".tmp"
-    with tarfile.open(LINUX_TAR, "r:gz") as tin, tarfile.open(tmp, "w:gz", compresslevel=6) as tout:
-        for m in tin.getmembers():
-            arc = m.name[2:] if m.name.startswith("./") else m.name
-            if arc.startswith(APP_DIR + "/") or arc == APP_DIR or arc in ("classbar", "ClassIsland"):
-                continue
-            if m.isfile():
-                tout.addfile(copy.copy(m), tin.extractfile(m))
-            else:
-                tout.addfile(copy.copy(m))
+    with tarfile.open(tmp, "w:gz", compresslevel=6) as tout:
+        # 根文件直接从 Launcher 发布目录重建，CI 干净 checkout 无需旧压缩包。
+        for rel, full in root_members(LINUX_LAUNCHER, skip=("classbar", "ClassIsland", "PackageType")):
+            with open(full, "rb") as fh:
+                data = fh.read()
+            ti = tarfile.TarInfo("./" + rel)
+            ti.size = len(data)
+            mode = 0o755 if rel in ("ClassIsland.Launcher", "createdump") or rel.endswith(".so") else 0o644
+            ti.mode = mode
+            ti.uid = ti.gid = 0
+            ti.uname = ti.gname = "root"
+            ti.mtime = 1774100000
+            tout.addfile(ti, io.BytesIO(data))
 
         # 根目录入口必须是 Launcher 的 apphost
         with open(os.path.join(LINUX_LAUNCHER, "ClassIsland.Launcher"), "rb") as fh:
