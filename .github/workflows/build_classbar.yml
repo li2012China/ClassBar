@@ -27,6 +27,25 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Ensure numeric version tag
+        shell: pwsh
+        run: |
+          # SimpleGitInfoGenerator 用 git describe --tags --abbrev=0 取版本号，
+          # 仓库里的 release3 / v2.1.2 这类 tag 不是合法版本字符串，会导致编译失败。
+          # 只在本地 CI checkout 里替换 tag，不影响远端。
+          git tag -l | ForEach-Object { git tag -d $_ | Out-Null }
+          $ref = "${{ github.ref_name }}"
+          $parts = $ref.TrimStart('v') -split '\.'
+          $numeric = ($parts.Count -ge 3) -and -not ($parts | Where-Object { $_ -notmatch '^\d+$' })
+          if ($numeric) {
+            $patch = if ($parts.Count -ge 4) { $parts[3] } else { '0' }
+            $tag = "$($parts[0]).$($parts[1]).$($parts[2]).$patch"
+          } else {
+            $tag = '2.1.0.2'
+          }
+          git tag $tag HEAD
+          Write-Host "Using numeric version tag: $tag"
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
