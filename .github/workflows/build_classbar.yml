@@ -20,12 +20,17 @@ jobs:
     name: Build packages (Windows runner)
     runs-on: windows-2022
     steps:
+      - name: Use HTTPS for git submodules
+        shell: pwsh
+        run: git config --global url."https://github.com/".insteadOf "git@github.com:"
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
           # SimpleGitInfoGenerator 需要 git describe 找到 tag，浅克隆会生成非法版本号。
           fetch-depth: 0
           fetch-tags: true
+          submodules: recursive
 
       - name: Ensure numeric version tag
         shell: pwsh
