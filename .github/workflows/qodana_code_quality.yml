@@ -1,11 +1,8 @@
 name: Qodana
 on:
+  # 上游 Qodana 配置在 fork 中缺少 macos workload，push 时必然失败；保留手动与 PR 触发。
   workflow_dispatch:
   pull_request:
-  push:
-    branches: # Specify your branches here
-      - master
-      - dev
 
 jobs:
   qodana:
