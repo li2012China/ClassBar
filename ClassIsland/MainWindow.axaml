@@ -173,7 +173,7 @@
                     EnableGestureRotation="False"
                     TextElement.FontFamily="{Binding ViewModel.Settings.MainWindowFont, Mode=OneWay, Converter={StaticResource StringToFontFamilyConverter}}"
                     TextElement.FontWeight="{Binding ViewModel.Settings.MainWindowFontWeight2, Converter={StaticResource IntToFontWeightConverter}}"
-                    TextElement.Foreground="{Binding ViewModel.Settings.MainWindowFontColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
+                    TextElement.Foreground="{Binding ViewModel.Settings.EffectiveMainWindowFontColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
             <ZoomBorder.RenderTransform>
                 <!-- 主界面内容滑入/滑出动画：与入场幕布同步，文字随蓝条一起滑进 -->
                 <TranslateTransform/>
@@ -240,7 +240,7 @@
                                       ci:MainWindowStylesAssist.IsProgressAccuracyReduced="{Binding ViewModel.Settings.ReduceProgressAccuracy}"
                                       ci:MainWindowStylesAssist.CornerRadius="0"
                                       ci:MainWindowStylesAssist.BackgroundOpacity="1"
-                                      ci:MainWindowStylesAssist.BackgroundCorlor="{Binding ViewModel.Settings.MainWindowCurtainColor}"
+                                      ci:MainWindowStylesAssist.BackgroundCorlor="{Binding ViewModel.Settings.EffectiveMainWindowCurtainColor}"
                                       ci:MainWindowStylesAssist.IsCustomBackgroundColorEnabled="True">
                                     <Classes.BasicHidingMode>
                                         <Binding Path="ViewModel.Settings.HideMode"
@@ -373,12 +373,12 @@
                 Visual.ZIndex="1002"
                 IsHitTestVisible="False"
                 IsVisible="False"
-                Background="{Binding ViewModel.Settings.MainWindowCurtainColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
+                Background="{Binding ViewModel.Settings.EffectiveMainWindowCurtainColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
             <StackPanel VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         Orientation="Vertical"
                         Spacing="0"
-                        TextElement.Foreground="{Binding ViewModel.Settings.MainWindowFontColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
+                        TextElement.Foreground="{Binding ViewModel.Settings.EffectiveMainWindowFontColor, Converter={StaticResource ColorToColorPickerBrushConverter}}">
                 <TextBlock Text="启动成功，欢迎！"
                            FontSize="15"
                            LineHeight="18"

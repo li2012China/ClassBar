@@ -9,6 +9,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ClassIsland.Integrations.EntertainingIsland.Models;
+using ClassIsland.Services;
+using ClassIsland.Shared;
 
 namespace ClassIsland.Integrations.EntertainingIsland.Views;
 
@@ -21,6 +23,22 @@ namespace ClassIsland.Integrations.EntertainingIsland.Views;
 /// </summary>
 public partial class GlitchIntroControl : UserControl
 {
+    /// <summary>片头文字颜色始终跟随主界面字体色（含节日彩蛋生效色），不再单独配置。</summary>
+    private static Color IntroForeground
+    {
+        get
+        {
+            try
+            {
+                return IAppHost.GetService<SettingsService>()?.Settings.EffectiveMainWindowFontColor ?? Colors.White;
+            }
+            catch
+            {
+                return Colors.White;
+            }
+        }
+    }
+
     private sealed class Letter
     {
         public TextBlock Block { get; init; } = null!;
@@ -167,8 +185,9 @@ public partial class GlitchIntroControl : UserControl
             ? "Arial" : settings.Word1.FontFamily);
         GiantWord2.FontFamily = new FontFamily(string.IsNullOrWhiteSpace(settings.Word2.FontFamily)
             ? "Arial" : settings.Word2.FontFamily);
-        GiantWord1.Foreground = new SolidColorBrush(ParseColor(settings.Word1.Foreground, Colors.White));
-        GiantWord2.Foreground = new SolidColorBrush(ParseColor(settings.Word2.Foreground, Colors.White));
+        var introForeground = new SolidColorBrush(IntroForeground);
+        GiantWord1.Foreground = introForeground;
+        GiantWord2.Foreground = introForeground;
 
         AssembleLayer.IsVisible = true;
         AssembleTitleBar.IsVisible = true;
@@ -358,8 +377,8 @@ public partial class GlitchIntroControl : UserControl
     private void AddWord(IntroWordSettings word)
     {
         var text = string.IsNullOrEmpty(word.Text) ? " " : word.Text;
-        var foreground = ParseColor(word.Foreground, Colors.White);
-        var background = ParseColor(word.Background, Colors.Transparent);
+        var foreground = IntroForeground;
+        var background = Colors.Transparent;
         var targetFamily = string.IsNullOrWhiteSpace(word.FontFamily) ? "Arial" : word.FontFamily;
         var targetWeight = ParseWeight(word.FontWeight, FontWeight.Black);
         var fontSize = word.FontSize > 0 ? word.FontSize : 110;
@@ -414,23 +433,6 @@ public partial class GlitchIntroControl : UserControl
     }
 
     private static double EaseOutCubic(double t) => 1 - Math.Pow(1 - t, 3);
-
-    private static Color ParseColor(string? value, Color fallback)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return fallback;
-        }
-
-        try
-        {
-            return Color.Parse(value);
-        }
-        catch
-        {
-            return fallback;
-        }
-    }
 
     private static FontWeight ParseWeight(string? value, FontWeight fallback)
     {

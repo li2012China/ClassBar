@@ -51,8 +51,14 @@ public partial class FullscreenNewsWindow : Window
         _textTransform = (TranslateTransform)TextRoot.RenderTransform!;
         _itemTransform = (TranslateTransform)ContentRoot.RenderTransform!;
 
-        // 颜色与主界面一致：内容背景 = 主界面幕布色
-        SlideRoot.Background = new SolidColorBrush(SettingsService.Settings.MainWindowCurtainColor);
+        // 颜色与主界面一致：内容背景 = 主界面幕布色，所有文字 = 主界面字体色（含节日彩蛋生效色）
+        SlideRoot.Background = new SolidColorBrush(SettingsService.Settings.EffectiveMainWindowCurtainColor);
+        var fontBrush = new SolidColorBrush(SettingsService.Settings.EffectiveMainWindowFontColor);
+        SourceText.Foreground = fontBrush;
+        IndexText.Foreground = fontBrush;
+        HeadlineText.Foreground = fontBrush;
+        BodyText.Foreground = fontBrush;
+        HintText.Foreground = fontBrush;
 
         KeyDown += (_, e) =>
         {

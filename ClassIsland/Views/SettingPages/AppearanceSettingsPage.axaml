@@ -41,6 +41,14 @@
                                  Color="{Binding ViewModel.SettingsService.Settings.MainWindowFontColor, Mode=TwoWay}"/>
                 </controls2:SettingsExpander.Footer>
             </controls2:SettingsExpander>
+            <!-- 节日彩蛋开关：开启后特定节日自动使用红底白字/红底黄字，不改动上方颜色配置 -->
+            <controls2:SettingsExpander IconSource="{controls1:FluentIconSource &#xE899;}"
+                                        Header="节日彩蛋"
+                                        Description="平安夜、圣诞节自动使用红底白字；元旦及前一天、国庆、七一、八一自动使用红底黄字。彩蛋生效时不改变上方颜色设置。">
+                <controls2:SettingsExpander.Footer>
+                    <ToggleSwitch IsChecked="{Binding ViewModel.SettingsService.Settings.IsFestivalEasterEggEnabled, Mode=TwoWay}" />
+                </controls2:SettingsExpander.Footer>
+            </controls2:SettingsExpander>
             <!-- 界面缩放 -->
             <controls2:SettingsExpander IconSource="{controls1:FluentIconSource &#xF4D1;}"
                                         Header="界面缩放"

@@ -6,12 +6,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ci="http://classisland.tech/schemas/xaml/core"
     xmlns:fa="clr-namespace:FluentAvalonia.UI.Controls;assembly=FluentAvalonia"
-    xmlns:converters="using:ClassIsland.Integrations.EntertainingIsland.Converters"
     mc:Ignorable="d"
     d:DesignHeight="1000" d:DesignWidth="700">
-    <ci:SettingsPageBase.Resources>
-        <converters:ColorStringConverter x:Key="IntroColorConverter" />
-    </ci:SettingsPageBase.Resources>
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
 
@@ -126,11 +122,11 @@
                 </fa:SettingsExpanderItem>
 
                 <fa:SettingsExpanderItem Content="第一个词"
-                                         Description="文本、字体、字重、颜色、字号（收敛后的最终样式）。">
+                                         Description="文本、字体、字重、字号（收敛后的最终样式）。颜色始终跟随主界面字体色。">
                     <StackPanel Spacing="8" Margin="0,8,0,8" MinWidth="360">
                         <TextBox Text="{Binding Rss.Intro.Word1.Text, UpdateSourceTrigger=PropertyChanged}"
                                  Watermark="WEEKEND" />
-                        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="*,*,Auto">
                             <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,4,4"
                                      Text="{Binding Rss.Intro.Word1.FontFamily, UpdateSourceTrigger=PropertyChanged}"
                                      Watermark="字体族（如 Arial）" />
@@ -140,28 +136,16 @@
                             <NumericUpDown Grid.Row="0" Grid.Column="2" Margin="4,0,0,4" Width="110"
                                            Value="{Binding Rss.Intro.Word1.FontSize}"
                                            Minimum="24" Maximum="300" Increment="10" />
-                            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal"
-                                        Spacing="10" Margin="0,6,0,0">
-                                <TextBlock Text="前景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
-                                <ColorPicker Width="220" IsAlphaEnabled="True"
-                                             Color="{Binding Rss.Intro.Word1.Foreground, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal"
-                                        Spacing="10" Margin="0,2,0,0">
-                                <TextBlock Text="背景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
-                                <ColorPicker Width="220" IsAlphaEnabled="True"
-                                             Color="{Binding Rss.Intro.Word1.Background, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
-                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </fa:SettingsExpanderItem>
 
                 <fa:SettingsExpanderItem Content="第二个词"
-                                         Description="文本、字体、字重、颜色、字号（收敛后的最终样式）。">
+                                         Description="文本、字体、字重、字号（收敛后的最终样式）。颜色始终跟随主界面字体色。">
                     <StackPanel Spacing="8" Margin="0,8,0,8" MinWidth="360">
                         <TextBox Text="{Binding Rss.Intro.Word2.Text, UpdateSourceTrigger=PropertyChanged}"
                                  Watermark="UPDATE" />
-                        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="*,*,Auto">
                             <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,4,4"
                                      Text="{Binding Rss.Intro.Word2.FontFamily, UpdateSourceTrigger=PropertyChanged}"
                                      Watermark="字体族（如 Arial）" />
@@ -171,18 +155,6 @@
                             <NumericUpDown Grid.Row="0" Grid.Column="2" Margin="4,0,0,4" Width="110"
                                            Value="{Binding Rss.Intro.Word2.FontSize}"
                                            Minimum="24" Maximum="300" Increment="10" />
-                            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal"
-                                        Spacing="10" Margin="0,6,0,0">
-                                <TextBlock Text="前景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
-                                <ColorPicker Width="220" IsAlphaEnabled="True"
-                                             Color="{Binding Rss.Intro.Word2.Foreground, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal"
-                                        Spacing="10" Margin="0,2,0,0">
-                                <TextBlock Text="背景色" FontSize="12" Opacity="0.75" VerticalAlignment="Center" />
-                                <ColorPicker Width="220" IsAlphaEnabled="True"
-                                             Color="{Binding Rss.Intro.Word2.Background, Converter={StaticResource IntroColorConverter}, Mode=TwoWay}" />
-                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </fa:SettingsExpanderItem>

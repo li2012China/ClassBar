@@ -450,6 +450,9 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
 
     private void LessonsServiceOnPreMainTimerTicked(object? sender, EventArgs e)
     {
+        // 跨零点时刷新节日彩蛋的生效颜色
+        SettingsService.Settings.RefreshFestivalEasterEgg();
+
         //SettingsService.Settings.IsNetworkConnect = InternetGetConnectedState(out var _);
         //SettingsService.Settings.IsNotificationSpeechEnabled = SettingsService.Settings.IsNetworkConnect || SettingsService.Settings.IsSystemSpeechSystemExist;
         if (SettingsService.Settings.IsMainWindowDebugEnabled)
@@ -898,7 +901,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
 
         // 后幕=白色块先进入，前幕=可编辑的主界面颜色块随后进入并盖住它。
         EntranceCurtainBack.Background = Brushes.White;
-        EntranceCurtainFront.Background = new SolidColorBrush(ViewModel.Settings.MainWindowCurtainColor);
+        EntranceCurtainFront.Background = new SolidColorBrush(ViewModel.Settings.EffectiveMainWindowCurtainColor);
 
         // 关键：动画开始前把幕布和主界面内容都移到画面外，避免显示瞬间闪现。
         SetCurtainOffset(EntranceCurtainBack, sign * height);
@@ -931,7 +934,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
 
         // 收起：先让主色幕布与主界面同色铺满（视觉无缝），再整体反向滑出。
         EntranceCurtainBack.Background = Brushes.White;
-        EntranceCurtainFront.Background = new SolidColorBrush(ViewModel.Settings.MainWindowCurtainColor);
+        EntranceCurtainFront.Background = new SolidColorBrush(ViewModel.Settings.EffectiveMainWindowCurtainColor);
         SetCurtainOffset(EntranceCurtainBack, 0);
         SetCurtainOffset(EntranceCurtainFront, 0);
         ContentSlideTransform.Y = 0;
@@ -1184,8 +1187,8 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
                 SettingsService.Settings.MainWindowEmphasizedFontSize;
             ResourceLoaderBorder.Resources[nameof(SettingsService.Settings.MainWindowLargeFontSize)] =
                 SettingsService.Settings.MainWindowLargeFontSize;
-            ControlColorHelper.SetControlForegroundColor(ResourceLoaderBorder, ViewModel.Settings.MainWindowFontColor,
-                true);
+            ControlColorHelper.SetControlForegroundColor(ResourceLoaderBorder,
+                ViewModel.Settings.EffectiveMainWindowFontColor, true);
         }
 
         App._isCriticalSafeModeEnabled = ViewModel.Settings.IsCriticalSafeMode;

@@ -35,8 +35,6 @@ public partial class FullscreenIntroSettings : ObservableObject
         Text = "WEEKEND",
         FontFamily = "Arial",
         FontWeight = "Black",
-        Foreground = "#FFFFFFFF",
-        Background = "#FF000000",
         FontSize = 110
     };
 
@@ -47,8 +45,6 @@ public partial class FullscreenIntroSettings : ObservableObject
         Text = "UPDATE",
         FontFamily = "Arial",
         FontWeight = "Black",
-        Foreground = "#FFFFFFFF",
-        Background = "#FFE4007C",
         FontSize = 110
     };
 }
@@ -67,14 +63,6 @@ public partial class IntroWordSettings : ObservableObject
     /// <summary>最终统一的字重（Thin/ExtraLight/Light/Normal/Medium/SemiBold/Bold/ExtraBold/Black）</summary>
     [ObservableProperty]
     private string _fontWeight = "Black";
-
-    /// <summary>前景色（#AARRGGBB 或 #RRGGBB）</summary>
-    [ObservableProperty]
-    private string _foreground = "#FFFFFFFF";
-
-    /// <summary>背景色（#AARRGGBB 或 #RRGGBB）</summary>
-    [ObservableProperty]
-    private string _background = "#00000000";
 
     /// <summary>字号</summary>
     [ObservableProperty]

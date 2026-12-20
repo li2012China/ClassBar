@@ -35,6 +35,8 @@ public class Settings : ObservableRecipient, ILessonControlSettings, INotificati
     private Color _secondaryColor = Colors.Aquamarine;
     private Color _mainWindowCurtainColor = Color.FromRgb(0, 164, 235);
     private Color _mainWindowFontColor = Colors.White;
+    private bool _isFestivalEasterEggEnabled = true;
+    private DateTime _festivalEasterEggCheckDate = DateTime.Today;
     private DateTime _singleWeekStartTime = GetDefaultSemesterStartTime();
     private int _classPrepareNotifySeconds = 60;
     private bool _showDate = true;
@@ -1247,6 +1249,7 @@ public class Settings : ObservableRecipient, ILessonControlSettings, INotificati
             if (value.Equals(_mainWindowCurtainColor)) return;
             _mainWindowCurtainColor = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(EffectiveMainWindowCurtainColor));
         }
     }
 
@@ -1261,7 +1264,78 @@ public class Settings : ObservableRecipient, ILessonControlSettings, INotificati
             if (value.Equals(_mainWindowFontColor)) return;
             _mainWindowFontColor = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(EffectiveMainWindowCurtainColor));
+            OnPropertyChanged(nameof(EffectiveMainWindowFontColor));
         }
+    }
+
+    [SettingsInfo("节日彩蛋", "\uE899", order: 1)]
+    public bool IsFestivalEasterEggEnabled
+    {
+        get => _isFestivalEasterEggEnabled;
+        set
+        {
+            if (value == _isFestivalEasterEggEnabled) return;
+            _isFestivalEasterEggEnabled = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EffectiveMainWindowCurtainColor));
+            OnPropertyChanged(nameof(EffectiveMainWindowFontColor));
+        }
+    }
+
+    /// <summary>
+    /// 主界面实际生效的幕布/背景色。节日彩蛋开启且当天为节日时返回节日配色，
+    /// 否则返回用户配置的颜色。彩蛋不会修改配置项本身。
+    /// </summary>
+    [JsonIgnore]
+    public Color EffectiveMainWindowCurtainColor =>
+        TryGetFestivalColors(DateTime.Today, out var curtain, out _) ? curtain : MainWindowCurtainColor;
+
+    /// <summary>
+    /// 主界面实际生效的字体色。规则同 <see cref="EffectiveMainWindowCurtainColor"/>。
+    /// </summary>
+    [JsonIgnore]
+    public Color EffectiveMainWindowFontColor =>
+        TryGetFestivalColors(DateTime.Today, out _, out var font) ? font : MainWindowFontColor;
+
+    /// <summary>
+    /// 由日期计算节日配色。
+    /// 平安夜(12-24)、圣诞节(12-25)：红底白字；
+    /// 元旦前一天(12-31)、元旦(01-01)、国庆(10-01)、七一(07-01)、八一(08-01)：红底黄字。
+    /// </summary>
+    private bool TryGetFestivalColors(DateTime date, out Color curtain, out Color font)
+    {
+        if (_isFestivalEasterEggEnabled)
+        {
+            var isChristmasEve = date.Month == 12 && date.Day is 24 or 25;
+            var isRedGoldDay = (date.Month == 12 && date.Day == 31)
+                               || (date.Month == 1 && date.Day == 1)
+                               || (date.Month == 10 && date.Day == 1)
+                               || (date.Month == 7 && date.Day == 1)
+                               || (date.Month == 8 && date.Day == 1);
+            if (isChristmasEve || isRedGoldDay)
+            {
+                curtain = Color.FromRgb(0xD4, 0x00, 0x00);
+                font = isChristmasEve ? Colors.White : Color.FromRgb(0xFF, 0xD7, 0x00);
+                return true;
+            }
+        }
+
+        curtain = default;
+        font = default;
+        return false;
+    }
+
+    /// <summary>
+    /// 跨天时刷新节日彩蛋的生效颜色绑定（由主界面定时器调用）。
+    /// </summary>
+    public void RefreshFestivalEasterEgg()
+    {
+        var today = DateTime.Today;
+        if (today == _festivalEasterEggCheckDate) return;
+        _festivalEasterEggCheckDate = today;
+        OnPropertyChanged(nameof(EffectiveMainWindowCurtainColor));
+        OnPropertyChanged(nameof(EffectiveMainWindowFontColor));
     }
 
     #endregion
