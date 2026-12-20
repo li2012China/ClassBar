@@ -527,7 +527,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
         BeginWatchEntranceAnimation();
     }
 
-    #region 主界面入场/收起动画（双色块依次滑入，主界面文字随色块同步滑入；无时间/课程时反向播放收起）
+    #region 主界面入场/收起动画（双色块依次滑入，主界面文字随色块同步滑入；仅上课且设置上课隐藏时反向播放收起）
 
     private bool _entranceAnimationPlayed;
     private bool _entranceAnimationWatching;
@@ -576,9 +576,15 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
 
     private double SlideSign => IsBottomDocking ? 1.0 : -1.0;
 
-    /// <summary>当前是否需要显示主界面：课间/准备上课时显示；开始上课时收起（播放收起动画），除非设置了上课不隐藏。</summary>
+    /// <summary>
+    /// 当前是否需要显示主界面：课间、准备上课、第一节课前、最后一节课后均显示；
+    /// 上课时除非设置了上课不隐藏，否则收起。
+    /// 第一节课前 = 已加载课表但当前为 None；完全无课表(None 且未加载)仍保持收起。
+    /// </summary>
     private bool HasTimeOrCourse =>
         LessonsService.CurrentState is TimeState.Breaking or TimeState.PrepareOnClass
+            or TimeState.AfterSchool
+        || (LessonsService.CurrentState == TimeState.None && LessonsService.IsClassPlanLoaded)
         || (LessonsService.CurrentState == TimeState.OnClass && !SettingsService.Settings.HideOnClass);
 
     /// <summary>主界面内容滑入/滑出用的位移变换（位于 ZoomBorder 上）。</summary>
@@ -647,7 +653,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
                 _welcomeShown = true;
                 await ShowWelcomeAsync();
             }
-            // 启动流程结束后，按当前时间状态决定是否收起（无时间/课程时反向播放动画收起）。
+            // 启动流程结束后，按当前时间状态决定是否收起（仅上课且设置了上课隐藏时收起）。
             await ApplyPresenceAsync();
         }
         catch (Exception ex)
@@ -757,7 +763,7 @@ public partial class MainWindow : Window, ITopmostEffectPlayer
         }, token);
     }
 
-    /// <summary>按当前时间状态应用主界面显示/收起（上课开始与无时间/课程时反向播放入场动画收起）。</summary>
+    /// <summary>按当前时间状态应用主界面显示/收起（仅上课且设置了上课隐藏时反向播放入场动画收起；第一节课前与最后一节课后保持显示）。</summary>
     private async Task ApplyPresenceAsync()
     {
         // 首次入场动画完成前不做自动收起/显示，避免和启动流程冲突。
